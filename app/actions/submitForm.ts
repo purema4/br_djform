@@ -1,0 +1,29 @@
+"use server";
+
+import { SubmitFormUseCase, } from "@/lib/DJFormUseCase";
+import { S3FileUploadStrategy } from "@/services/S3FileUploadStrategy";
+import { FormRepository } from "@/services/formRepository";
+import { FormData, FormDataPayload } from "@/types/formdata";
+import type { Result } from "@/types/generics";
+import { HCaptchaServive } from "@/services/verifyHCaptcha";
+
+
+export async function submitForm(input: FormData): Promise<Result<FormDataPayload>> {
+
+    const useCase = new SubmitFormUseCase(
+        new HCaptchaServive, //check if captcha token is valid
+        new S3FileUploadStrategy(process.env.NEXT_S3_BUCKET!, process.env.NEXT_AWS_REGION!), // upload image to S3
+        new FormRepository() //save form data somewhere
+    );
+
+    
+
+    const [response, errors] = await useCase.execute(input);
+
+    if(!response.ok) {
+        return [{ok: false, data: null}, errors]
+    }
+
+    return [{ok: true, data: response.data}, null]
+
+}
