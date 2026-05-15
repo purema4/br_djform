@@ -24,15 +24,10 @@ export class SubmitFormUseCase {
 
   async execute(input: FormData): Promise<Result<FormDataPayload>> {
 
+
     const [captchaResponse, captchaErrors] = await this.hCaptchaService.verify(input.captchaToken);
-    if(!captchaResponse.ok) {
-      return [{ok :false, data: null}, captchaErrors]
-    }
-
-    const [fileResponse, fileErrors] = await this.fileUploader.upload(input.fileImage);
-
-    if(!fileResponse.ok) {
-      return [{ok: false, data: null}, fileErrors]
+    if (!captchaResponse.ok) {
+      return [{ ok: false, data: null }, captchaErrors]
     }
 
     const payload: FormDataPayload = {
@@ -41,17 +36,30 @@ export class SubmitFormUseCase {
       email: input.email,
       epkLink: input.epkLink,
       eventName: input.eventName,
-      fileImage: fileResponse.data!, //if data is null, the function would have already returned
       firstName: input.firstName,
-      hospitality: input.hospitality,
+      hospitality: input.hospitality || "",
       lastName: input.lastName,
       paymentEmail: input.paymentEmail,
     };
 
+    if (input.fileImage) {
+
+      const [fileResponse, fileErrors] = await this.fileUploader.upload(input.fileImage);
+
+      if (!fileResponse.ok) {
+        return [{ ok: false, data: null }, fileErrors]
+      }
+
+      payload.fileImage = fileResponse.data!
+
+    }
+
+
+
     const [formResponse, formErrors] = await this.formRepository.save(payload);
 
     if (!formResponse.ok) {
-      return [{ok: false, data: null}, formErrors]
+      return [{ ok: false, data: null }, formErrors]
     }
 
     return [formResponse, null]

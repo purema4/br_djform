@@ -55,7 +55,7 @@ const initialFormData: FormData = {
   lastName: "",
   artistName: "",
   eventName: "",
-  dateOfBirth: undefined,
+  dateOfBirth: new Date(),
   email: "",
   paymentEmail: "",
   epkLink: "",
@@ -67,7 +67,7 @@ const initialFormData: FormData = {
 export function ArtistRegistrationForm() {
   const [formData, setFormData] = useState<FormData>(initialFormData)
   const [errors, setErrors] = useState<FormErrors>({})
-  const [sameAsEmail, setSameAsEmail] = useState(false)
+  const [sameAsEmail, setSameAsEmail] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const [calendarOpen, setCalendarOpen] = useState(false)
@@ -165,9 +165,9 @@ export function ArtistRegistrationForm() {
       newErrors.epkLink = "Please enter a valid URL (e.g., https://drive.google.com)"
     }
 
-    if (!formData.fileImage) {
-      newErrors.fileImage = "Please enter you spotlight picture"
-    }
+    // if (!formData.fileImage) {
+    //   newErrors.fileImage = "Please enter you spotlight picture"
+    // }
 
     if (!formData.captchaToken.trim()) {
       newErrors.captchaToken = "Please complete the captcha verification"
@@ -201,7 +201,7 @@ export function ArtistRegistrationForm() {
     setSubmitSuccess(true)
     setIsSubmitting(false)
   }
- 
+
   const handleReset = () => {
     setFormData(initialFormData)
     setErrors({})
@@ -359,45 +359,6 @@ export function ArtistRegistrationForm() {
         )}
       </div>
 
-      {/* Event Dropdown */}
-      <div className="space-y-2">
-        <Label htmlFor="event">
-          Event <span className="text-destructive">*</span>
-        </Label>
-        <Select
-          value={formData.eventName}
-          onValueChange={(value) => {
-            setFormData((prev) => ({ ...prev, eventName: value }))
-            if (errors.eventName) {
-              setErrors((prev) => ({ ...prev, eventName: undefined }))
-            }
-          }}
-        >
-          <SelectTrigger
-            id="event"
-            className="w-full"
-            aria-invalid={!!errors.eventName}
-            aria-describedby={errors.eventName ? "event-error" : undefined}
-          >
-            <SelectValue
-              placeholder={eventsLoading ? "Loading events..." : "Select an event"}
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {events?.map((event) => (
-              <SelectItem key={event.id} value={`${event.name}`}>
-                {`${event.name}`}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {errors.eventName && (
-          <p id="event-error" className="text-sm text-destructive">
-            {errors.eventName}
-          </p>
-        )}
-      </div>
-
       {/* Date of Birth */}
       <div className="space-y-2">
         <Label>
@@ -427,6 +388,7 @@ export function ArtistRegistrationForm() {
               mode="single"
               selected={formData.dateOfBirth}
               onSelect={(date) => {
+                if (!date) return
                 setFormData((prev) => ({ ...prev, dateOfBirth: date }))
                 if (errors.dateOfBirth) {
                   setErrors((prev) => ({ ...prev, dateOfBirth: undefined }))
@@ -438,8 +400,8 @@ export function ArtistRegistrationForm() {
               }
               captionLayout="dropdown"
               defaultMonth={formData.dateOfBirth || new Date(2000, 0)}
-              fromYear={1940}
-              toYear={new Date().getFullYear()}
+              startMonth={new Date(1940, 0)}
+              endMonth={new Date(new Date().getFullYear(), 11)}
             />
           </PopoverContent>
         </Popover>
@@ -505,9 +467,73 @@ export function ArtistRegistrationForm() {
         )}
       </div>
 
+      {/* Event Dropdown */}
+      <div className="space-y-2">
+        <Label htmlFor="event">
+          Event <span className="text-destructive">*</span>
+        </Label>
+        <Select
+          value={formData.eventName}
+          onValueChange={(value) => {
+            setFormData((prev) => ({ ...prev, eventName: value }))
+            if (errors.eventName) {
+              setErrors((prev) => ({ ...prev, eventName: undefined }))
+            }
+          }}
+        >
+          <SelectTrigger
+            id="event"
+            className="w-full"
+            aria-invalid={!!errors.eventName}
+            aria-describedby={errors.eventName ? "event-error" : undefined}
+          >
+            <SelectValue
+              placeholder={eventsLoading ? "Loading events..." : "Select an event"}
+            />
+          </SelectTrigger>
+          <SelectContent>
+            {events?.map((event) => (
+              <SelectItem key={event.id} value={`${event.name}`}>
+                {`${event.name}`}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {errors.eventName && (
+          <p id="event-error" className="text-sm text-destructive">
+            {errors.eventName}
+          </p>
+        )}
+      </div>
+
+
+      {/* EPK Link */}
+      <div className="space-y-2">
+        <Label htmlFor="epkLink">
+          EPK Link <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          id="epkLink"
+          type="url"
+          placeholder="https://drive.google.com"
+          value={formData.epkLink}
+          onChange={(e) => handleInputChange("epkLink", e.target.value)}
+          aria-invalid={!!errors.epkLink}
+          aria-describedby={errors.epkLink ? "epkLink-error" : undefined}
+        />
+        <p className="text-xs text-muted-foreground">
+          A google drive or a dropbox folder container your Electronic Press Kit. No instagram URL please.
+        </p>
+        {errors.epkLink && (
+          <p id="epkLink-error" className="text-sm text-destructive">
+            {errors.epkLink}
+          </p>
+        )}
+      </div>
+
       {/* Artist Image */}
       <div className="space-y-2">
-        <Label htmlFor="artistImage">Artist Image</Label>
+        <Label htmlFor="artistImage">Artist Image (Optional)</Label>
         <div className="space-y-3">
           {imagePreview ? (
             <div className="relative inline-block">
@@ -556,29 +582,6 @@ export function ArtistRegistrationForm() {
         </div>
       </div>
 
-      {/* EPK Link */}
-      <div className="space-y-2">
-        <Label htmlFor="epkLink">
-          EPK Link <span className="text-destructive">*</span>
-        </Label>
-        <Input
-          id="epkLink"
-          type="url"
-          placeholder="https://drive.google.com"
-          value={formData.epkLink}
-          onChange={(e) => handleInputChange("epkLink", e.target.value)}
-          aria-invalid={!!errors.epkLink}
-          aria-describedby={errors.epkLink ? "epkLink-error" : undefined}
-        />
-        <p className="text-xs text-muted-foreground">
-          A google drive or a dropbox folder container your Electronic Press Kit. No instagram URL please.
-        </p>
-        {errors.epkLink && (
-          <p id="epkLink-error" className="text-sm text-destructive">
-            {errors.epkLink}
-          </p>
-        )}
-      </div>
 
       {/* Hospitality */}
       {/* <div className="space-y-2">
