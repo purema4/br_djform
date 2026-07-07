@@ -25,9 +25,9 @@ export class S3FileUploadStrategy implements IFileUploadStrategy {
                 })
             );
         } catch (error) {
-            return [{ok: false, data: null}, "Unable to submit file to S3"]
+            return {success: false, error: "Unable to submit file to S3"}
         }
 
-        return [{ok: true, data: `https://${this.bucket}.s3.amazonaws.com/${fileKey}`}, null]
+        return {success: true, data: `https://${this.bucket}.s3.amazonaws.com/${fileKey}`}
     }
 }

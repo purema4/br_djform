@@ -18,11 +18,11 @@ export class FormRepository implements IFormRepository {
         throw new Error(`${response.status} - ${response.statusText}`);
       }
 
-      return [{ok: true, data: payload}, null]
+      return {success: true, data: payload}
 
     } catch (e) {
 
-      return [{ok: false, data: null}, e instanceof Error ? e.message : "Unable to submit form to DB"]
+      return {success: false, error: e instanceof Error ? e.message : "Unable to submit form to DB"}
 
     }
   }

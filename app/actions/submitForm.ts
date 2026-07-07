@@ -14,7 +14,7 @@ export async function submitForm(input: FormData): Promise<Result<FormDataPayloa
     const validation = formDataSchema.safeParse(input);
 
     if(!validation.success) {
-        return [{ok: false, data: null}, validation.error.message]
+        return {success: false, error: validation.error.message}
     }
 
     const useCase = new SubmitFormUseCase(
@@ -23,12 +23,12 @@ export async function submitForm(input: FormData): Promise<Result<FormDataPayloa
         new FormRepository() //save form data somewhere
     );
 
-    const [response, errors] = await useCase.execute(input);
+    const response = await useCase.execute(input);
 
-    if(!response.ok) {
-        return [{ok: false, data: null}, errors]
+    if(!response.success) {
+        return {success: false, error: "Failed to submit form"}
     }
 
-    return [{ok: true, data: response.data}, null]
+    return {success: true, data: response.data}
 
 }

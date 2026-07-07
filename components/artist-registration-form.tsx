@@ -74,7 +74,7 @@ export function ArtistRegistrationForm() {
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const captchaRef = React.useRef<HCaptcha>(null)
-  const useRateLimitedSubmitForm = useAsyncRateLimitedCallback(
+  const rateLimitedSubmit = useAsyncRateLimitedCallback(
     async (formData: FormData) => {
       return await submitForm(formData)
     },
@@ -102,13 +102,18 @@ export function ArtistRegistrationForm() {
     }
   )
 
-  // Sync payment email when checkbox is checked
-  useEffect(() => {
-    if (sameAsEmail) {
-      setFormData((prev) => ({ ...prev, paymentEmail: prev.email }))
-      setErrors((prev) => ({ ...prev, paymentEmail: undefined }))
-    }
-  }, [sameAsEmail, formData.email])
+  // // Sync payment email when checkbox is checked
+  // useEffect(() => {
+  //   if (sameAsEmail) {
+  //     setFormData((prev) => ({ ...prev, paymentEmail: prev.email }))
+  //     setErrors((prev) => ({ ...prev, paymentEmail: undefined }))
+  //   }
+  // }, [sameAsEmail, formData.email])
+
+  if(sameAsEmail && formData.paymentEmail !== formData.email) {
+    setFormData((prev) => ({ ...prev, paymentEmail: prev.email }))
+    setErrors((prev) => ({ ...prev, paymentEmail: undefined }))
+  }
 
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -177,7 +182,7 @@ export function ArtistRegistrationForm() {
     return Object.keys(newErrors).length === 0
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault()
 
     if (!validateForm()) {
@@ -187,10 +192,10 @@ export function ArtistRegistrationForm() {
     setIsSubmitting(true)
 
     try {
-      const [response, errors] = await useRateLimitedSubmitForm(formData)
-      if (!response.ok) {
+      const response = await rateLimitedSubmit(formData)
+      if (!response.success) {
         toast.error("Unable to submit form\nPlease Contact the administrator.")
-        console.error(errors)
+        console.error(response.error)
         setIsSubmitting(false)
         return
       }

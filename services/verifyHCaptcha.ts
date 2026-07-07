@@ -26,11 +26,11 @@ export class HCaptchaServive implements IHCaptchaService {
         const responseJson: captchaVerifyResponse = await response.json()
 
         if(!responseJson.success) {
-            return [{ok: false, data: null}, JSON.stringify(responseJson["error-codes"])]
+            return {success: false, error: JSON.stringify(responseJson["error-codes"])}
         }
 
 
-        return [{ok: true, data: responseJson.success! === true}, null]
+        return {success: true, data: responseJson.success! === true}
 
     }
 
