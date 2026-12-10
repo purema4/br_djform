@@ -10,6 +10,11 @@ export interface IFormRepository {
 }
 
 
+export interface IImageProcessor {
+  /** Validate, shrink and strip metadata from an uploaded image. */
+  process(file: File): Promise<Result<File>>
+}
+
 export interface IFileUploadStrategy {
   upload(file: FormData["fileImage"], key?: string): Promise<Result<string>>
 }
@@ -18,6 +23,7 @@ export interface IFileUploadStrategy {
 export class SubmitFormUseCase {
   constructor(
     private hCaptchaService: IHCaptchaService,
+    private imageProcessor: IImageProcessor,
     private fileUploader: IFileUploadStrategy,
     private formRepository: IFormRepository
   ) { }
@@ -44,7 +50,13 @@ export class SubmitFormUseCase {
 
     if (input.fileImage) {
 
-      const fileResultResponse = await this.fileUploader.upload(input.fileImage);
+      const processed = await this.imageProcessor.process(input.fileImage);
+
+      if (!processed.success) {
+        return { success: false, error: processed.error }
+      }
+
+      const fileResultResponse = await this.fileUploader.upload(processed.data);
 
       if (!fileResultResponse.success) {
         return { success: false, error: fileResultResponse.error }

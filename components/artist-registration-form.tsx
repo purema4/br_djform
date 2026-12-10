@@ -33,6 +33,8 @@ import type { Event } from "@/types/events"
 import { FormData } from "@/types/formdata"
 import { submitForm } from "@/app/actions/submitForm"
 import { toast } from "sonner"
+import { resizeImage } from "@/lib/image/resizeImage"
+import { ImageDecodeError, ImageTooLargeError } from "@/lib/image/compressImage"
 
 
 
@@ -72,6 +74,14 @@ export function ArtistRegistrationForm() {
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [isProcessingImage, setIsProcessingImage] = useState(false)
+
+  // Release the preview's object URL when it changes or the form unmounts.
+  useEffect(() => {
+    return () => {
+      if (imagePreview?.startsWith("blob:")) URL.revokeObjectURL(imagePreview)
+    }
+  }, [imagePreview])
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const captchaRef = React.useRef<HCaptcha>(null)
   const rateLimitedSubmit = useAsyncRateLimitedCallback(
@@ -226,31 +236,34 @@ export function ArtistRegistrationForm() {
     }
   }
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
 
-    // Validate file type
-    const validTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"]
-    if (!validTypes.includes(file.type)) {
-      setErrors((prev) => ({ ...prev, fileImage: "Please upload a valid image file (JPG, PNG, GIF, or WebP)" }))
+    if (!file.type.startsWith("image/") && file.type !== "") {
+      setErrors((prev) => ({ ...prev, fileImage: "Please choose an image file" }))
       return
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      setErrors((prev) => ({ ...prev, fileImage: "Image must be less than 5MB" }))
-      return
-    }
-
-    setFormData((prev) => ({ ...prev, fileImage: file }))
+    // Any size is accepted: the picture is shrunk in a Web Worker before upload.
+    setIsProcessingImage(true)
     setErrors((prev) => ({ ...prev, fileImage: undefined }))
-    // Create preview
-    const reader = new FileReader()
-    reader.onloadend = () => {
-      setImagePreview(reader.result as string)
+    try {
+      const resized = await resizeImage(file)
+      setFormData((prev) => ({ ...prev, fileImage: resized }))
+      setImagePreview(URL.createObjectURL(resized))
+    } catch (error) {
+      setFormData((prev) => ({ ...prev, fileImage: undefined }))
+      setImagePreview(null)
+      if (fileInputRef.current) fileInputRef.current.value = ""
+      const message =
+        error instanceof ImageDecodeError || error instanceof ImageTooLargeError
+          ? error.message
+          : "Unable to process this image. Please try another one."
+      setErrors((prev) => ({ ...prev, fileImage: message }))
+    } finally {
+      setIsProcessingImage(false)
     }
-    reader.readAsDataURL(file)
   }
 
   const handleRemoveImage = () => {
@@ -569,15 +582,17 @@ export function ArtistRegistrationForm() {
               className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-muted-foreground/50 transition-colors"
             >
               <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-              <span className="text-sm text-muted-foreground">Click to upload image</span>
-              <span className="text-xs text-muted-foreground mt-1">JPG, PNG, GIF, WebP (max 5MB)</span>
+              <span className="text-sm text-muted-foreground" aria-live="polite">
+                {isProcessingImage ? "Optimizing image..." : "Click to upload image"}
+              </span>
+              <span className="text-xs text-muted-foreground mt-1">JPG, PNG, WebP, GIF, any size</span>
             </div>
           )}
           <input
             ref={fileInputRef}
             id="artistImage"
             type="file"
-            accept="image/jpeg,image/png,image/gif,image/webp"
+            accept="image/*"
             onChange={handleFileChange}
             className="hidden"
           />
@@ -624,8 +639,8 @@ export function ArtistRegistrationForm() {
 
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row gap-3 pt-4">
-        <Button type="submit" className="flex-1 bg-[rgb(64,64,64)] hover:bg-[rgb(80,80,80)] text-white" disabled={isSubmitting}>
-          {isSubmitting ? "Submitting..." : "Submit Registration"}
+        <Button type="submit" className="flex-1 bg-[rgb(64,64,64)] hover:bg-[rgb(80,80,80)] text-white" disabled={isSubmitting || isProcessingImage}>
+          {isSubmitting ? "Submitting..." : isProcessingImage ? "Optimizing image..." : "Submit Registration"}
         </Button>
         <Button
           type="button"

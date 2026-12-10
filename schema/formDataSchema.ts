@@ -1,12 +1,15 @@
 import z from "zod"
 
-export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"]
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+import { ALLOWED_IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@/lib/image/limits"
+
+// The browser shrinks pictures before sending them, so a real user never hits this cap.
+export const MAX_IMAGE_BYTES = UPLOAD_MAX_BYTES
+export { ALLOWED_IMAGE_TYPES }
 
 // The browser checks type/size too, but server actions can be called directly, so enforce it here.
 const imageFile = z.custom<File>((v) => typeof File !== "undefined" && v instanceof File, "Invalid file")
-    .refine((f) => ALLOWED_IMAGE_TYPES.includes(f.type), "Image must be JPG, PNG, GIF or WebP")
-    .refine((f) => f.size > 0 && f.size <= MAX_IMAGE_BYTES, "Image must be less than 5MB")
+    .refine((f) => ALLOWED_IMAGE_TYPES.includes(f.type), "Image must be JPG, PNG, GIF, WebP or AVIF")
+    .refine((f) => f.size > 0 && f.size <= MAX_IMAGE_BYTES, "Image is too large")
 
 export const formDataSchema = z.object({
     firstName: z.string().trim().min(1).max(100),

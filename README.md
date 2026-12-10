@@ -8,6 +8,20 @@ Next.js form where DJs register for an event. On submit it:
 
 The flow lives in `lib/DJFormUseCase.ts`; the services that implement each step are in `services/`.
 
+## Artist picture
+
+Any image size is accepted. The picture goes through two steps:
+
+1. **In the browser** (`workers/imageResize.worker.ts`): a Web Worker decodes the photo, applies its EXIF rotation,
+   and re-encodes it as a JPEG of at most 2560 px on the long edge, aiming for 2.5 MB or less. Big phone photos never
+   leave the device at full size, and the page stays responsive. Browsers without `OffscreenCanvas` run the same code on
+   the main thread.
+2. **On the server** (`services/SharpImageProcessor.ts`): nothing from the browser is trusted. `sharp` checks the real
+   bytes are a JPEG/PNG/WebP/GIF/AVIF (SVG, HTML and polyglots are refused), rejects images claiming more than
+   40 megapixels (decompression bombs), strips all metadata including GPS location, and re-encodes to JPEG before the S3 upload.
+
+Limits live in `lib/image/limits.ts`.
+
 ## Local development
 
 ```bash

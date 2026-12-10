@@ -38,15 +38,38 @@ jobs:
           tags: |
             type=raw,value=latest
             type=sha,format=short
-      - uses: docker/build-push-action@v6
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: br_djform:smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Public values only (repo Settings > Secrets and variables > Actions > Variables).
+          build-args: |
+            NEXT_PUBLIC_HCAPTCHA_SITEKEY=${{ vars.NEXT_PUBLIC_HCAPTCHA_SITEKEY }}
+            NEXT_PUBLIC_SITE_TITLE=${{ vars.NEXT_PUBLIC_SITE_TITLE }}
+            NEXT_PUBLIC_SITE_DESCRIPTION=${{ vars.NEXT_PUBLIC_SITE_DESCRIPTION }}
+            NEXT_PUBLIC_SITE_LOGOS=${{ vars.NEXT_PUBLIC_SITE_LOGOS }}
+
+      # Fail before publishing if the app doesn't boot or sharp can't load on Alpine (musl).
+      - name: Smoke test image
+        run: |
+          docker run --rm --entrypoint node br_djform:smoke -e "require('sharp')({create:{width:8,height:8,channels:3,background:'#000'}}).jpeg().toBuffer().then(b=>console.log('sharp ok',b.length))"
+          docker run -d --name smoke -p 3000:3000 br_djform:smoke
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://localhost:3000/ && echo "app ok" && break; sleep 1; done
+          curl -fs -o /dev/null http://localhost:3000/ || (docker logs smoke; exit 1)
+          docker rm -f smoke
+
+      - name: Push image
+        uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
-          # Public values only (repo Settings > Secrets and variables > Actions > Variables).
           build-args: |
             NEXT_PUBLIC_HCAPTCHA_SITEKEY=${{ vars.NEXT_PUBLIC_HCAPTCHA_SITEKEY }}
             NEXT_PUBLIC_SITE_TITLE=${{ vars.NEXT_PUBLIC_SITE_TITLE }}
