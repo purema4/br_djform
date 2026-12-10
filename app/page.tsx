@@ -3,9 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Markdown } from "@/components/markdown"
 import Image from "next/image"
 
-const siteDescription = process.env.SITE_DESCRIPTION || ""
-const siteTitle = process.env.SITE_TITLE || ""
-const siteLogo = process.env.SITE_LOGOS || "/logo.png"
+const siteDescription = process.env.NEXT_PUBLIC_SITE_DESCRIPTION || ""
+const siteTitle = process.env.NEXT_PUBLIC_SITE_TITLE || ""
+const siteLogo = process.env.NEXT_PUBLIC_SITE_LOGOS || "/logo.png"
 
 export default function Home() {
   return (

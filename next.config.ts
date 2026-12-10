@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
     }
   },
   output: "standalone",
+  images: {
+    remotePatterns: [new URL('https://berlinrecords.s3.us-east-1.amazonaws.com/**')],
+  },
 };
 
 export default nextConfig;
