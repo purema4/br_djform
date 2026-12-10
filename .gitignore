@@ -44,3 +44,8 @@ next-env.d.ts
 
 brdjregistration.tar
 
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
