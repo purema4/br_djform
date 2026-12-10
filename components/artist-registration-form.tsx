@@ -203,18 +203,24 @@ export function ArtistRegistrationForm() {
 
     try {
       const response = await rateLimitedSubmit(formData)
+
+      // undefined = rejected by the rate limiter (onReject already showed a toast). Not a success.
+      if (!response) return
+
       if (!response.success) {
         toast.error("Unable to submit form\nPlease Contact the administrator.")
-        console.error(response.error)
-        setIsSubmitting(false)
+        console.error("error" in response ? response.error : response)
         return
       }
-    } catch (error) {
-      //skip  
-    }
 
-    setSubmitSuccess(true)
-    setIsSubmitting(false)
+      setSubmitSuccess(true)
+    } catch (error) {
+      // Network failure or server crash: never show the success screen for an unsaved registration.
+      toast.error("Unable to submit form\nPlease check your connection and try again.")
+      console.error(error)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const handleReset = () => {
