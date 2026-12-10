@@ -43,6 +43,9 @@ docker compose --env-file .env.production --profile prod up --build prod   # htt
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript |
 | `npx tsx --env-file=.env scripts/sharepoint-columns.ts` | Lists the SharePoint list's columns and checks the app can reach it |
+| `npx tsx --env-file=.env scripts/sharepoint-smoke-test.ts` | Creates a "TEST - delete me" item, checks every field, then deletes it |
+
+In Docker, run them with `docker compose exec dev npx tsx scripts/<name>.ts`. After editing `.env`, recreate the container with `docker compose up -d dev` (`restart` keeps the old values).
 
 ## SharePoint / Entra ID
 

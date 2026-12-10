@@ -56,6 +56,7 @@ export async function graphRequest<T>(path: string, init: { method?: string; bod
     throw new Error(`Graph ${init.method ?? "GET"} ${path} failed: ${response.status} ${text}`);
   }
 
+  if (response.status === 204) return undefined as T; // e.g. DELETE
   return response.json() as Promise<T>;
 }
 
