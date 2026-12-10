@@ -39,7 +39,7 @@ jobs:
             type=raw,value=latest
             type=sha,format=short
       - name: Build image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           load: true
@@ -63,7 +63,7 @@ jobs:
           docker rm -f smoke
 
       - name: Push image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: true
