@@ -62,8 +62,9 @@ export async function graphRequest<T>(path: string, init: { method?: string; bod
 // Graph path of the configured SharePoint list, e.g.
 // /sites/contoso.sharepoint.com:/sites/Booking:/lists/DJ%20Registrations
 export function sharePointListPath(): string {
-  const hostname = requireEnv("SHAREPOINT_HOSTNAME"); // contoso.sharepoint.com
-  const sitePath = requireEnv("SHAREPOINT_SITE_PATH").replace(/^\/|\/$/g, ""); // sites/Booking
+  // Accept "contoso.sharepoint.com" or a pasted URL like "https://contoso.sharepoint.com/sites/Booking".
+  const hostname = requireEnv("SHAREPOINT_HOSTNAME").trim().replace(/^https?:\/\//i, "").split("/")[0];
+  const sitePath = requireEnv("SHAREPOINT_SITE_PATH").trim().replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+|\/+$/g, ""); // sites/Booking
   const list = encodeURIComponent(requireEnv("SHAREPOINT_LIST")); // list display name or GUID
   return `/sites/${hostname}:/${sitePath}:/lists/${list}`;
 }

@@ -72,6 +72,12 @@ describe("sharePointListPath", () => {
     expect(sharePointListPath()).toBe("/sites/contoso.sharepoint.com:/sites/Booking:/lists/Formulaire%20inscription%20DJ")
   })
 
+  it("accepts full URLs pasted from the browser", () => {
+    vi.stubEnv("SHAREPOINT_HOSTNAME", "https://contoso.sharepoint.com/sites/Booking/")
+    vi.stubEnv("SHAREPOINT_SITE_PATH", "https://contoso.sharepoint.com/sites/Booking")
+    expect(sharePointListPath()).toBe("/sites/contoso.sharepoint.com:/sites/Booking:/lists/Formulaire%20inscription%20DJ")
+  })
+
   it("fails clearly when configuration is missing", () => {
     vi.stubEnv("SHAREPOINT_LIST", "")
     expect(() => sharePointListPath()).toThrow(/SHAREPOINT_LIST/)
