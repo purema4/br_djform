@@ -61,6 +61,13 @@ The app signs in as itself (client credentials), so it needs an Entra ID app reg
 
 Form fields map to list columns by display name in `COLUMN_MAP` (`services/formRepository.ts`); internal names are looked up at runtime.
 
+### Secret expiry reminder
+
+The client secret expires (currently **2027-12-10**). `.github/workflows/secret-expiry.yml` runs daily and, from 30 days
+before, opens an issue assigned to the repo owner (GitHub emails you), with more reminders at 14, 7, 3 and 1 days.
+After renewing, update the repository variable `AZURE_CLIENT_SECRET_EXPIRES`; the issue then closes itself.
+If the secret does expire, the server logs say so explicitly.
+
 ## Deployment
 
 Every push to `main` runs lint, type-check, tests, `npm audit` and a build, then publishes a Docker image to

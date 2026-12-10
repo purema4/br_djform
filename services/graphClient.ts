@@ -33,6 +33,13 @@ async function getAccessToken(): Promise<string> {
 
   const json = await response.json();
   if (!response.ok) {
+    // AADSTS7000222: the client secret has expired. Make this unmistakable in the logs.
+    if (Array.isArray(json.error_codes) && json.error_codes.includes(7000222)) {
+      throw new Error(
+        "Entra ID client secret has EXPIRED: create a new one under App registration > Certificates & secrets, " +
+          "update AZURE_CLIENT_SECRET and the AZURE_CLIENT_SECRET_EXPIRES repo variable.",
+      );
+    }
     throw new Error(`Entra ID token request failed: ${json.error_description ?? json.error ?? response.status}`);
   }
 

@@ -147,6 +147,15 @@ describe("FormRepository (SharePoint)", () => {
     expect(res).toEqual({ success: false, error: expect.stringContaining("bad secret") })
   })
 
+  it("says plainly when the client secret has expired", async () => {
+    route({
+      token: () =>
+        jsonResponse({ error: "invalid_client", error_codes: [7000222], error_description: "AADSTS7000222: The provided client secret keys are expired." }, 401),
+    })
+    const res = await new FormRepository().save(payload)
+    expect(res).toEqual({ success: false, error: expect.stringContaining("client secret has EXPIRED") })
+  })
+
   it("returns a failure when Graph refuses the write", async () => {
     route({ items: () => jsonResponse({ error: { code: "accessDenied" } }, 403) })
     const res = await new FormRepository().save(payload)
