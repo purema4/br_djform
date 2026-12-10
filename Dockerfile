@@ -23,7 +23,17 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-COPY .env.production .env.production
+
+# Only public values are baked in at build time (they end up in the browser bundle anyway).
+# Secrets (Azure, AWS, hCaptcha secret, iCal URL) are passed at runtime: docker run --env-file .env.production
+ARG NEXT_PUBLIC_HCAPTCHA_SITEKEY
+ARG NEXT_PUBLIC_SITE_TITLE
+ARG NEXT_PUBLIC_SITE_DESCRIPTION
+ARG NEXT_PUBLIC_SITE_LOGOS
+ENV NEXT_PUBLIC_HCAPTCHA_SITEKEY=$NEXT_PUBLIC_HCAPTCHA_SITEKEY \
+    NEXT_PUBLIC_SITE_TITLE=$NEXT_PUBLIC_SITE_TITLE \
+    NEXT_PUBLIC_SITE_DESCRIPTION=$NEXT_PUBLIC_SITE_DESCRIPTION \
+    NEXT_PUBLIC_SITE_LOGOS=$NEXT_PUBLIC_SITE_LOGOS
 
 # Next.js collects completely anonymous telemetry data about general usage.
 # Learn more here: https://nextjs.org/telemetry

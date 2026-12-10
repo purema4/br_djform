@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DJ registration form
 
-## Getting Started
+Next.js form where DJs register for an event. On submit it:
 
-First, run the development server:
+1. checks the hCaptcha token,
+2. uploads the optional artist picture to S3,
+3. adds a row to a SharePoint list through Microsoft Graph.
+
+The flow lives in `lib/DJFormUseCase.ts`; the services that implement each step are in `services/`.
+
+## Local development
 
 ```bash
+cp .env.example .env   # fill in the values
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests (Vitest) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript |
+| `npx tsx --env-file=.env scripts/sharepoint-columns.ts` | Lists the SharePoint list's columns and checks the app can reach it |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## SharePoint / Entra ID
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The app signs in as itself (client credentials), so it needs an Entra ID app registration:
 
-## Learn More
+1. **App registrations → New registration** (single tenant, no redirect URI). Note the client and tenant IDs.
+2. **Certificates & secrets → New client secret.** Note its value and expiry date.
+3. **API permissions → Microsoft Graph → Application → `Sites.Selected`**, then **Grant admin consent**.
+4. Grant the app write access to the one site:
+   ```powershell
+   Grant-PnPAzureADAppSitePermission -AppId <client-id> -DisplayName "DJ Form" -Site https://<tenant>.sharepoint.com/sites/<Site> -Permissions Write
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+Form fields map to list columns by display name in `COLUMN_MAP` (`services/formRepository.ts`); internal names are looked up at runtime.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Every push to `main` runs lint, type-check, tests, `npm audit` and a build, then publishes a Docker image to
+`ghcr.io/<owner>/br_djform` (tags `latest` and the short commit SHA).
 
-## Deploy on Vercel
+The image contains **no secrets**. Public `NEXT_PUBLIC_*` values come from the repository's Actions *variables*;
+everything else is passed when the container starts:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+docker pull ghcr.io/<owner>/br_djform:latest
+docker run -d -p 3000:3000 --env-file .env.production ghcr.io/<owner>/br_djform:latest
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Security checks
+
+- **CI:** `npm audit --audit-level=high` on every push and PR.
+- **CodeQL** (`security-extended` queries) on PRs, pushes to `main` and weekly.
+- **gitleaks** secret scan on PRs and pushes.
+- **Dependency review** on PRs, failing on high-severity additions.
+- **Dependabot** weekly updates for npm and GitHub Actions.

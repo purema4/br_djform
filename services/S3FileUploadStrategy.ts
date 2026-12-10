@@ -11,7 +11,9 @@ export class S3FileUploadStrategy implements IFileUploadStrategy {
     }
 
     async upload(file: File, key?: string): Promise<Result<string>> {
-        const fileKey = key ?? `djregistration_uploads/${crypto.randomUUID()}-${file.name}`;
+        // Never trust the client-supplied filename in the object key: keep only a safe extension.
+        const ext = (file.name.split(".").pop() ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5);
+        const fileKey = key ?? `djregistration_uploads/${crypto.randomUUID()}${ext ? `.${ext}` : ""}`;
 
         const arrayBuffer = await file.arrayBuffer();
 
@@ -25,6 +27,7 @@ export class S3FileUploadStrategy implements IFileUploadStrategy {
                 })
             );
         } catch (error) {
+            console.error("S3 upload failed:", error);
             return {success: false, error: "Unable to submit file to S3"}
         }
 

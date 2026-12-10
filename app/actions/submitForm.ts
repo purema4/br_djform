@@ -14,7 +14,7 @@ export async function submitForm(input: FormData): Promise<Result<FormDataPayloa
     const validation = formDataSchema.safeParse(input);
 
     if(!validation.success) {
-        return {success: false, error: validation.error.message}
+        return {success: false, error: validation.error.issues.map((i) => i.message).join(", ")}
     }
 
     const useCase = new SubmitFormUseCase(
