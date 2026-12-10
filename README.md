@@ -30,6 +30,13 @@ npm install
 npm run dev
 ```
 
+Or with Docker (no local Node needed):
+
+```bash
+docker compose up dev                                              # http://localhost:3000, hot reload, uses .env
+docker compose --env-file .env.production --profile prod up --build prod   # http://localhost:3001, production image, uses .env.production
+```
+
 | Command | What it does |
 | --- | --- |
 | `npm test` | Unit tests (Vitest) |

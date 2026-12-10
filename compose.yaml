@@ -1,0 +1,30 @@
+# Dev:  docker compose up dev            -> http://localhost:3000 (hot reload, reads .env)
+# Prod: docker compose --env-file .env.production --profile prod up --build prod
+#       -> http://localhost:3001, same image as GHCR, reads .env.production
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      WATCHPACK_POLLING: "true" # reliable file watching through the bind mount (WSL / Docker Desktop)
+    volumes:
+      - .:/app
+      - /app/node_modules # keep the container's Linux-musl node_modules, not the host's
+      - /app/.next
+
+  prod:
+    profiles: [prod]
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_HCAPTCHA_SITEKEY: ${NEXT_PUBLIC_HCAPTCHA_SITEKEY:-}
+        NEXT_PUBLIC_SITE_TITLE: ${NEXT_PUBLIC_SITE_TITLE:-}
+        NEXT_PUBLIC_SITE_DESCRIPTION: ${NEXT_PUBLIC_SITE_DESCRIPTION:-}
+        NEXT_PUBLIC_SITE_LOGOS: ${NEXT_PUBLIC_SITE_LOGOS:-}
+    ports:
+      - "3001:3000"
+    env_file: .env.production
